@@ -1,0 +1,57 @@
+---
+name: ansible tests
+
+on:  # yamllint disable-line rule:truthy
+  - push
+  - pull_request
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        distribution:
+          - dist: centos
+            version: 9-Stream
+          - dist: almalinux
+            version: "10"
+          - dist: rockylinux
+            version: "9"
+          - dist: rockylinux
+            version: "10"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: install dependencies
+        run: >
+          pip3 install
+          ansible
+
+      - name: create lxc container
+        uses: lkiesow/setup-lxc-container@v1
+        with:
+          dist: ${{ matrix.distribution.dist }}
+          release: ${{ matrix.distribution.version }}
+          name: test
+
+      - name: create role structure for tests
+        working-directory: .github
+        run: |
+          mkdir -p roles
+          ln -s .. roles/docker_install
+
+      - name: test deployment
+        working-directory: .github
+        run: |
+          ansible-playbook -i test, deploy.yml
+
+      - name: run docker container
+        run: >
+          ssh test
+          docker run -d --rm -p 80:8000 python python -m http.server
+
+      - name: test container is running properly
+        run: |
+          curl -I http://test
