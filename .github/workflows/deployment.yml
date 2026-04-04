@@ -39,8 +39,9 @@ jobs:
       - name: create role structure for tests
         working-directory: .github
         run: |
-          mkdir -p roles
-          ln -s .. roles/docker_install
+          mkdir roles
+          cd roles
+          ln -s ../.. docker_install
 
       - name: test deployment
         working-directory: .github
